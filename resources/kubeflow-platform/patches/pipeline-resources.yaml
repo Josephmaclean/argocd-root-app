@@ -1,0 +1,41 @@
+# The Pipelines metadata-grpc (MLMD) and API server ship with no memory limits
+# and little/no memory request, so the scheduler packs them onto a full node
+# and the kernel OOMKills them (exitCode 137). That takes down ml-pipeline and
+# its dependents (metadata-writer, persistenceagent, scheduledworkflow), which
+# surfaces in the UI as "upstream connect error ... remote connection failure".
+#
+# Set explicit requests so the scheduler reserves memory (and Karpenter can
+# provision capacity), plus limits as a guardrail.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metadata-grpc-deployment
+  namespace: kubeflow
+spec:
+  template:
+    spec:
+      containers:
+        - name: container
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ml-pipeline
+  namespace: kubeflow
+spec:
+  template:
+    spec:
+      containers:
+        - name: ml-pipeline-api-server
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 2Gi

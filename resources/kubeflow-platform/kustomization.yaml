@@ -105,3 +105,7 @@ patches:
       kind: ConfigMap
       name: dashboard-config
       namespace: kubeflow
+  # Give the Pipelines MLMD + API server real memory requests/limits so they
+  # are not node-OOMKilled on a packed node (fixes the "upstream connect error"
+  # / 503 from /pipeline when the API server crash-loops).
+  - path: patches/pipeline-resources.yaml
