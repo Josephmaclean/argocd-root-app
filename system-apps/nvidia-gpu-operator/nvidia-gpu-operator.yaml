@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nvidia-gpu-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  sources:
+    - repoURL: https://helm.ngc.nvidia.com/nvidia
+      chart: gpu-operator
+      targetRevision: v26.7.3
+      helm:
+        releaseName: gpu-operator
+        valueFiles:
+          - $values/argo-values/nvidia-gpu-operator-values.yaml
+    - repoURL: https://github.com/Josephmaclean/argocd-root-app
+      targetRevision: HEAD
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gpu-operator
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+    managedNamespaceMetadata:
+      labels:
+        # The operator's node-level operands (validator, device plugin, DCGM
+        # exporter, ...) need hostPath mounts and privileged containers, which
+        # the cluster's restricted Pod Security default would reject.
+        pod-security.kubernetes.io/enforce: privileged
+    syncOptions:
+      - CreateNamespace=true
+      # The ClusterPolicy / NVIDIADriver CRDs are large.
+      - ServerSideApply=true
+      # The chart renders a ClusterPolicy CR in the same sync as its CRD.
+      - SkipDryRunOnMissingResource=true

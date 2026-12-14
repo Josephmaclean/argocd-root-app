@@ -22,12 +22,45 @@ The root application syncs every child `Application` under `system-apps/`. Child
 
 Child applications use Argo CD sync waves for basic dependency ordering:
 
-- wave `0`: Argo CD exposure, AWS Load Balancer Controller, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA Device Plugin, Prometheus stack
+- wave `0`: Argo CD exposure, AWS Load Balancer Controller, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA GPU Operator, Prometheus stack
 - wave `5`: KServe CRDs, PostgreSQL in `postgres`
-- wave `10`: Istiod, dashboard, KServe, MLflow, vLLM, Kubeflow platform (Central Dashboard, Pipelines, Trainer, Model Registry)
+- wave `10`: Istiod, dashboard, KServe, MLflow, vLLM
 - wave `15`: Bifrost, KServe LLMInferenceService controller, LiteLLM Operator
 - wave `20`: Kubernetes Gateway API, Istio gateway
 - wave `30`: Kiali
+
+## NVIDIA GPU Operator
+
+`system-apps/nvidia-gpu-operator/` installs the NVIDIA GPU Operator chart
+`gpu-operator` `v26.7.3` into namespace `gpu-operator`, replacing the standalone
+`nvidia-device-plugin` chart. The namespace is labelled
+`pod-security.kubernetes.io/enforce=privileged` because the operands need
+host access.
+
+The `ml` Karpenter NodeClass uses the EKS-optimized AL2023 NVIDIA AMI, which
+already ships the NVIDIA driver and container toolkit. `argo-values/nvidia-gpu-operator-values.yaml`
+therefore sets `driver.enabled=false`, `toolkit.enabled=false`, and
+`cdi.enabled=false`; the operator manages Node Feature Discovery, the device
+plugin, GPU Feature Discovery, the DCGM exporter, and the validator. Operands
+tolerate the `nvidia.com/gpu` taint on the `ml` NodePool by default. The DCGM
+`ServiceMonitor` is disabled while the Prometheus stack Application is
+commented out.
+
+When migrating from `nvidia-device-plugin`, Argo CD prunes that Application but
+does not delete its resources (it has no cascade finalizer). Remove them so two
+device plugins never run on one GPU node:
+
+```sh
+kubectl delete namespace nvidia-device-plugin
+```
+
+Verify on a GPU node (GPU nodes are provisioned on demand by Karpenter):
+
+```sh
+kubectl get pods -n gpu-operator
+kubectl get nodes -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+kubectl get clusterpolicy cluster-policy -o jsonpath='{.status.state}'
+```
 
 ## KServe
 
@@ -80,6 +113,13 @@ kubectl rollout status deployment/llmisvc-controller-manager -n kserve
 ```
 
 ## Kubeflow
+
+> **Currently disabled.** `system-apps/kubeflow-platform/kubeflow-platform.yaml`
+> is fully commented out (sync wave `10` when enabled) so the cluster can focus
+> on LLM serving. Uncomment it to re-enable; the overlay in
+> `resources/kubeflow-platform/` is kept intact. Pruning the Application does
+> not delete what it already installed (no cascade finalizer), so a cluster
+> that already synced it keeps running Kubeflow until it is removed by hand.
 
 `system-apps/kubeflow-platform/` installs the **Kubeflow Community
 Distribution**, pinned to tag `26.03.1`, as a single Argo CD Application. This

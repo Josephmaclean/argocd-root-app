@@ -1,0 +1,35 @@
+# NVIDIA GPU Operator values.
+# See: https://github.com/NVIDIA/gpu-operator/blob/main/deployments/gpu-operator/values.yaml
+
+# The `ml` Karpenter NodeClass uses the EKS-optimized AL2023 NVIDIA AMI
+# (amazon-eks-node-al2023-x86_64-nvidia-*), which already ships the NVIDIA
+# driver and container toolkit. Have the operator manage everything else
+# (NFD, device plugin, GPU Feature Discovery, DCGM exporter, validator) but
+# leave the host-provided driver and toolkit alone.
+driver:
+  enabled: false
+
+toolkit:
+  enabled: false
+
+# CDI needs the operator-managed toolkit (or a host toolkit that generates CDI
+# specs). With the toolkit disabled, use the classic NVIDIA runtime path that
+# the AMI's containerd configuration provides.
+cdi:
+  enabled: false
+
+operator:
+  # Argo CD applies CRDs itself (ServerSideApply). The chart's pre-upgrade CRD
+  # hook job is a Helm hook that does not map cleanly onto an Argo sync.
+  upgradeCRD: false
+
+dcgmExporter:
+  serviceMonitor:
+    # No Prometheus Operator / ServiceMonitor CRD is installed (the Prometheus
+    # stack Application is currently commented out). Re-enable this, with the
+    # Prometheus release label in additionalLabels, when it is restored.
+    enabled: false
+
+# Operands tolerate the `nvidia.com/gpu` taint on the `ml` NodePool by default
+# (daemonsets.tolerations), and NFD labels GPU nodes automatically, so no
+# nodeSelector or extra tolerations are needed here.
