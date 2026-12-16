@@ -10,7 +10,7 @@ spec:
   sources:
     - repoURL: ghcr.io/kserve/charts
       chart: kserve-llmisvc-resources
-      targetRevision: v0.20.0
+      targetRevision: v0.21.0
       helm:
         releaseName: kserve-llmisvc
         valueFiles:

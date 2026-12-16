@@ -66,7 +66,7 @@ kubectl get clusterpolicy cluster-policy -o jsonpath='{.status.state}'
 
 `system-apps/kserve/` installs the official OCI Helm charts `kserve-crd`,
 `kserve-llmisvc-crd`, `kserve-resources`, and `kserve-llmisvc-resources`, all pinned
-to `v0.20.0`, into namespace `kserve`.
+to `v0.21.0`, into namespace `kserve`.
 The root app discovers these applications automatically. cert-manager `v1.21.2`
 is included to provision KServe webhook certificates.
 
