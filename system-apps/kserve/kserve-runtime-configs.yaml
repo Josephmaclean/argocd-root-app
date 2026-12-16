@@ -7,6 +7,11 @@ metadata:
     # After the llmisvc controller (wave 15); the LLMInferenceServiceConfig CRD
     # is installed by kserve-crds at wave 5.
     argocd.argoproj.io/sync-wave: "16"
+    # Compare against what the API server would actually change (dry-run apply)
+    # instead of a client-side diff. The llmisvc controller fills in defaults on
+    # these preset configs (e.g. spec.model.uri, scheduler resources); a
+    # client-side diff reports those as drift and leaves the app OutOfSync.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: default
   sources:
