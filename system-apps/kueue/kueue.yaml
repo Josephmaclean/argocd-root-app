@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kueue
+  namespace: argocd
+  annotations:
+    # LWS installs at wave 5. Install Kueue after its CRD exists and before the
+    # KServe LLM controller (wave 15) starts creating LeaderWorkerSets.
+    argocd.argoproj.io/sync-wave: "6"
+    # Kueue manages webhook caBundles; compare with a server-side dry-run so
+    # those controller-owned fields do not appear as Argo CD drift.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: default
+  source:
+    repoURL: registry.k8s.io/kueue/charts
+    chart: kueue
+    targetRevision: 0.21.2
+    helm:
+      releaseName: kueue
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kueue-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
