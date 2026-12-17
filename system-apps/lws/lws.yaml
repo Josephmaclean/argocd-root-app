@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lws
+  namespace: argocd
+  annotations:
+    # LeaderWorkerSet backs multi-node LLMInferenceServices (spec.worker), so it
+    # must be installed before the kserve-llmisvc controller (wave 15).
+    argocd.argoproj.io/sync-wave: "5"
+    # The LWS controller generates its own webhook certs and writes the caBundle
+    # into its webhook configurations. Server-side diff accounts for that field
+    # ownership instead of reporting it as drift.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: default
+  source:
+    repoURL: registry.k8s.io/lws/charts
+    chart: lws
+    # Matches the LWS version KServe v0.21.0 is built against (go.mod: sigs.k8s.io/lws v0.8.0).
+    targetRevision: 0.8.0
+    helm:
+      releaseName: lws
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: lws-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

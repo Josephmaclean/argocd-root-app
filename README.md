@@ -23,7 +23,7 @@ The root application syncs every child `Application` under `system-apps/`. Child
 Child applications use Argo CD sync waves for basic dependency ordering:
 
 - wave `0`: Argo CD exposure, AWS Load Balancer Controller, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA GPU Operator, Prometheus stack
-- wave `5`: KServe CRDs, PostgreSQL in `postgres`
+- wave `5`: KServe CRDs, LeaderWorkerSet, PostgreSQL in `postgres`
 - wave `10`: Istiod, dashboard, KServe, MLflow, vLLM
 - wave `15`: Bifrost, KServe LLMInferenceService controller, LiteLLM Operator
 - wave `20`: Kubernetes Gateway API, Istio gateway
@@ -84,8 +84,8 @@ cert-manager must be healthy to issue the LLM webhook Secret
 `llmisvc-webhook-server-cert`.
 
 Gateway-based routing still requires Gateway API and a compatible configured
-gateway; multi-node workloads require the LeaderWorkerSet operator. Neither
-is enabled by this controller addition. Runtime templates from
+gateway, which is not enabled by this controller addition. Multi-node
+workloads use the LeaderWorkerSet operator (see below). Runtime templates from
 `kserve-runtime-configs` are also separate from the controller. See the
 [LLMInferenceService installation guide](https://kserve.github.io/website/docs/install/llmisvc-install).
 
@@ -110,6 +110,27 @@ kubectl get pods -n kserve
 kubectl get crd inferenceservices.serving.kserve.io
 kubectl get crd llminferenceservices.serving.kserve.io llminferenceserviceconfigs.serving.kserve.io
 kubectl rollout status deployment/llmisvc-controller-manager -n kserve
+```
+
+## LeaderWorkerSet
+
+`system-apps/lws/` installs the LeaderWorkerSet operator chart `lws` `0.8.0`
+(from `registry.k8s.io/lws/charts`) into namespace `lws-system`. The version
+matches the one KServe `v0.21.0` is built against. When an
+`LLMInferenceService` sets `spec.worker`, the KServe LLM controller creates a
+`LeaderWorkerSet` (one leader pod plus worker pods per replica) instead of a
+`Deployment`; this is what multi-node tensor/pipeline parallelism runs on.
+
+The controller generates its own webhook certificates (cert-manager is not
+required) and writes the `caBundle` into its webhook configurations, so the
+Application uses server-side diff to avoid reporting that as drift. It syncs
+at wave `5` so the CRD exists before the KServe LLM controller (wave `15`).
+
+Verify after syncing:
+
+```sh
+kubectl get pods -n lws-system
+kubectl get crd leaderworkersets.leaderworkerset.x-k8s.io
 ```
 
 ## Kubeflow
