@@ -22,12 +22,34 @@ The root application syncs every child `Application` under `system-apps/`. Child
 
 Child applications use Argo CD sync waves for basic dependency ordering:
 
-- wave `0`: Argo CD exposure, AWS Load Balancer Controller, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA GPU Operator, Prometheus stack
+- wave `0`: Argo CD exposure, AWS Load Balancer Controller, AWS EFS CSI Driver, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA GPU Operator, Prometheus stack
 - wave `5`: KServe CRDs, LeaderWorkerSet, PostgreSQL in `postgres`
 - wave `10`: Istiod, dashboard, KServe, MLflow, vLLM
 - wave `15`: Bifrost, KServe LLMInferenceService controller, LiteLLM Operator
 - wave `20`: Kubernetes Gateway API, Istio gateway
 - wave `30`: Kiali
+
+## AWS EFS CSI Driver
+
+`system-apps/aws-efs-csi-driver/` installs the AWS EFS CSI driver chart `5.0.1`
+(app `4.0.1`) into `kube-system`. The node DaemonSet tolerates all taints, so
+EFS volumes can be mounted by pods on the Karpenter `ml` GPU nodes.
+
+The driver is installed without an IAM role. Model workloads therefore use
+static PVs that reference an existing EFS filesystem; static mounts do not
+require the CSI controller to call the EFS API. Dynamic access-point
+provisioning would require an IAM role with `AmazonEFSCSIDriverPolicy`.
+
+The filesystem must have mount targets in each AZ used by the cluster and its
+security group must allow NFS TCP/2049 from the EKS nodes.
+
+Verify after syncing:
+
+```sh
+kubectl get csidriver efs.csi.aws.com
+kubectl get daemonset efs-csi-node -n kube-system
+kubectl get deployment efs-csi-controller -n kube-system
+```
 
 ## NVIDIA GPU Operator
 
