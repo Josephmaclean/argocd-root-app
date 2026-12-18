@@ -7,7 +7,7 @@ metadata:
 provisioner: ebs.csi.aws.com
 allowVolumeExpansion: true
 volumeBindingMode: WaitForFirstConsumer
-reclaimPolicy: Delete
+reclaimPolicy: Retain
 parameters:
   type: gp3
   csi.storage.k8s.io/fstype: ext4
