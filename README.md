@@ -95,11 +95,19 @@ Kubernetes 1.34. Do not run this alongside the EFA device plugin on the same
 node.
 
 The chart schedules the DaemonSet only on EFA-capable instance types (its own
-`nodeAffinity`). **None of the instance types in the `ml` NodePool
-(`g5.xlarge`, `g5.2xlarge`, `g6.xlarge`, `g6.2xlarge`) support EFA**, so the
-DaemonSet will have 0 pods until a NodePool allows an EFA type such as
-`g5.8xlarge` or larger, `g6.8xlarge`+, or `p4d`/`p5`. `argo-values/aws-dranet-values.yaml`
-adds a toleration for the `nvidia.com/gpu` taint those nodes carry.
+`nodeAffinity`). The `ml` NodePool allows any amd64 `g`-family instance with
+more than one GPU, and almost all of those are EFA-capable (`g4dn.12xlarge`,
+`g5.12xlarge`+, `g6.12xlarge`+, `g6e`, `g7e`). The exceptions are `g3` and
+`g4ad`. `argo-values/aws-dranet-values.yaml` adds a toleration for the
+`nvidia.com/gpu` taint those nodes carry.
+
+Being EFA-capable is not enough: the instance must launch with EFA interfaces
+attached, or DRANET publishes no devices. Karpenter attaches them for DRA
+claims only when the `DRAEFA` AWS feature gate is enabled and
+`IGNORE_DRA_REQUESTS` is `false`. Both are off in this cluster's Karpenter
+(managed outside this repository), and the `ml` EC2NodeClass sets no
+`networkInterfaces`. Until one of those changes, `ml` nodes launch with a
+single ENA interface and expose no EFA devices.
 
 Verify on an EFA-capable node:
 
