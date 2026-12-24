@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-dranet
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  sources:
+    # EFA DRA driver (DRANET) from the AWS EKS Helm charts. Advertises EFA
+    # devices as ResourceSlices (driver dra.net) and creates the
+    # efa.networking.k8s.aws DeviceClass. Requires Kubernetes 1.34+ (DRA GA).
+    - repoURL: https://aws.github.io/eks-charts
+      chart: aws-dranet
+      targetRevision: 1.0.4
+      helm:
+        releaseName: aws-dranet
+        valueFiles:
+          - $values/argo-values/aws-dranet-values.yaml
+    - repoURL: https://github.com/Josephmaclean/argocd-root-app
+      targetRevision: HEAD
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    # AWS documents installing into kube-system, which already exists.
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

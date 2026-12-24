@@ -1,0 +1,12 @@
+# AWS EFA DRA driver (DRANET) values.
+# See: https://github.com/aws/eks-charts/tree/master/stable/aws-dranet
+
+# The chart restricts the DaemonSet to EFA-capable instance types through its
+# own nodeAffinity (supportedInstanceLabels), so no nodeSelector is needed.
+# GPU nodes from the `ml` NodePool carry the nvidia.com/gpu=present:NoSchedule
+# taint, which the chart does not tolerate by default. The chart always keeps
+# its CriticalAddonsOnly toleration in addition to these.
+tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule

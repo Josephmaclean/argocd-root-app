@@ -22,7 +22,7 @@ The root application syncs every child `Application` under `system-apps/`. Child
 
 Child applications use Argo CD sync waves for basic dependency ordering:
 
-- wave `0`: Argo CD exposure, AWS Load Balancer Controller, AWS EFS CSI Driver, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA GPU Operator, Prometheus stack
+- wave `0`: Argo CD exposure, AWS Load Balancer Controller, AWS EFS CSI Driver, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA GPU Operator, AWS EFA DRA driver (DRANET), Prometheus stack
 - wave `5`: KServe CRDs, LeaderWorkerSet, PostgreSQL in `postgres`
 - wave `10`: Istiod, dashboard, KServe, MLflow, vLLM
 - wave `15`: Bifrost, KServe LLMInferenceService controller, LiteLLM Operator
@@ -82,6 +82,31 @@ Verify on a GPU node (GPU nodes are provisioned on demand by Karpenter):
 kubectl get pods -n gpu-operator
 kubectl get nodes -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
 kubectl get clusterpolicy cluster-policy -o jsonpath='{.status.state}'
+```
+
+## AWS EFA DRA driver (DRANET)
+
+`system-apps/aws-dranet/` installs the AWS `aws-dranet` chart `1.0.4` (from
+`https://aws.github.io/eks-charts`) into `kube-system`. It runs a DaemonSet
+that publishes Elastic Fabric Adapter devices as `ResourceSlice` objects
+(driver `dra.net`) and creates the `efa.networking.k8s.aws` `DeviceClass`, so
+workloads can request EFA through Dynamic Resource Allocation. DRA is GA from
+Kubernetes 1.34. Do not run this alongside the EFA device plugin on the same
+node.
+
+The chart schedules the DaemonSet only on EFA-capable instance types (its own
+`nodeAffinity`). **None of the instance types in the `ml` NodePool
+(`g5.xlarge`, `g5.2xlarge`, `g6.xlarge`, `g6.2xlarge`) support EFA**, so the
+DaemonSet will have 0 pods until a NodePool allows an EFA type such as
+`g5.8xlarge` or larger, `g6.8xlarge`+, or `p4d`/`p5`. `argo-values/aws-dranet-values.yaml`
+adds a toleration for the `nvidia.com/gpu` taint those nodes carry.
+
+Verify on an EFA-capable node:
+
+```sh
+kubectl get daemonset -n kube-system aws-dranet
+kubectl get deviceclass efa.networking.k8s.aws
+kubectl get resourceslices --field-selector spec.driver=dra.net
 ```
 
 ## KServe
