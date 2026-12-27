@@ -1,0 +1,16 @@
+# Kueue values.
+# See: https://github.com/kubernetes-sigs/kueue/tree/main/charts/kueue
+
+# structuredOverrides merges with the chart's default manager configuration, so
+# only the DRA settings are listed. The chart checksums the config, so a change
+# here restarts the controller.
+managerConfig:
+  structuredOverrides:
+    resources:
+      # Kueue does not admit a Workload whose ResourceClaimTemplate names an
+      # unmapped DeviceClass. Map the EFA DRA class to a logical resource that
+      # ClusterQueues can give quota to.
+      deviceClassMappings:
+        - name: networking.k8s.aws/efa
+          deviceClassNames:
+            - efa.networking.k8s.aws

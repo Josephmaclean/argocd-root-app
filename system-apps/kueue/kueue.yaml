@@ -12,12 +12,17 @@ metadata:
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: default
-  source:
-    repoURL: registry.k8s.io/kueue/charts
-    chart: kueue
-    targetRevision: 0.21.2
-    helm:
-      releaseName: kueue
+  sources:
+    - repoURL: registry.k8s.io/kueue/charts
+      chart: kueue
+      targetRevision: 0.21.2
+      helm:
+        releaseName: kueue
+        valueFiles:
+          - $values/argo-values/kueue-values.yaml
+    - repoURL: https://github.com/Josephmaclean/argocd-root-app
+      targetRevision: HEAD
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: kueue-system
