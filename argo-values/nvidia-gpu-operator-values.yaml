@@ -24,11 +24,16 @@ operator:
   upgradeCRD: false
 
 dcgmExporter:
+  enabled: true
   serviceMonitor:
     # No Prometheus Operator / ServiceMonitor CRD is installed (the Prometheus
     # stack Application is currently commented out). Re-enable this, with the
     # Prometheus release label in additionalLabels, when it is restored.
-    enabled: false
+    enabled: true
+    interval: 15s
+    scrapeTimeout: 10s
+    additionalLabels:
+      release: prometheus
 
 # Operands tolerate the `nvidia.com/gpu` taint on the `ml` NodePool by default
 # (daemonsets.tolerations), and NFD labels GPU nodes automatically, so no
