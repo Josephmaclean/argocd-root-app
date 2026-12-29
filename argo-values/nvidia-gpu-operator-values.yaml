@@ -22,6 +22,13 @@ operator:
   # Argo CD applies CRDs itself (ServerSideApply). The chart's pre-upgrade CRD
   # hook job is a Helm hook that does not map cleanly onto an Argo sync.
   upgradeCRD: false
+  metrics:
+    serviceMonitor:
+      enabled: true
+      interval: 15s
+      scrapeTimeout: 10s
+      additionalLabels:
+        release: prometheus
 
 dcgmExporter:
   enabled: true
@@ -34,6 +41,7 @@ dcgmExporter:
     scrapeTimeout: 10s
     additionalLabels:
       release: prometheus
+
 
 # Operands tolerate the `nvidia.com/gpu` taint on the `ml` NodePool by default
 # (daemonsets.tolerations), and NFD labels GPU nodes automatically, so no
