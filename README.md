@@ -22,12 +22,27 @@ The root application syncs every child `Application` under `system-apps/`. Child
 
 Child applications use Argo CD sync waves for basic dependency ordering:
 
-- wave `0`: Argo CD exposure, AWS Load Balancer Controller, AWS EFS CSI Driver, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, Kyverno, Metrics Server, NVIDIA GPU Operator, AWS EFA DRA driver (DRANET), Prometheus stack
+- wave `0`: Argo CD exposure, AWS Load Balancer Controller, AWS EFS CSI Driver, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, KEDA, Kyverno, Metrics Server, NVIDIA GPU Operator, AWS EFA DRA driver (DRANET), Prometheus stack
 - wave `5`: KServe CRDs, LeaderWorkerSet, PostgreSQL in `postgres`
 - wave `10`: Istiod, dashboard, KServe, MLflow, vLLM
 - wave `15`: Bifrost, KServe LLMInferenceService controller, LiteLLM Operator
 - wave `20`: Kubernetes Gateway API, Istio gateway
 - wave `30`: Kiali
+
+## KEDA
+
+`system-apps/keda/` installs the KEDA chart `2.21.2` into namespace `keda`.
+The chart installs the operator, metrics API server, admission webhooks, and
+the CRDs needed for `ScaledObject` and `ScaledJob` resources. Workload-specific
+scaling rules belong with the workloads that use them.
+
+Verify after syncing:
+
+```sh
+kubectl get pods -n keda
+kubectl get crd scaledobjects.keda.sh scaledjobs.keda.sh
+kubectl get apiservice v1beta1.external.metrics.k8s.io
+```
 
 ## AWS EFS CSI Driver
 
