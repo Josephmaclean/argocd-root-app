@@ -23,6 +23,7 @@ The root application syncs every child `Application` under `system-apps/`. Child
 Child applications use Argo CD sync waves for basic dependency ordering:
 
 - wave `0`: Argo CD exposure, AWS Load Balancer Controller, AWS EFS CSI Driver, cert-manager, EBS gp3 StorageClass, External Secrets, Istio base, Jaeger, KEDA, Kyverno, Metrics Server, NVIDIA GPU Operator, AWS EFA DRA driver (DRANET), Prometheus stack
+- wave `1`: KEDA HTTP add-on
 - wave `5`: KServe CRDs, LeaderWorkerSet, PostgreSQL in `postgres`
 - wave `10`: Istiod, dashboard, KServe, MLflow, vLLM
 - wave `15`: Bifrost, KServe LLMInferenceService controller, LiteLLM Operator
@@ -42,6 +43,21 @@ Verify after syncing:
 kubectl get pods -n keda
 kubectl get crd scaledobjects.keda.sh scaledjobs.keda.sh
 kubectl get apiservice v1beta1.external.metrics.k8s.io
+```
+
+### HTTP add-on
+
+`system-apps/keda/keda-http-add-on.yaml` installs the KEDA HTTP add-on chart
+`0.16.0` into the same namespace as KEDA. Its operator, interceptor, and scaler
+provide HTTP request-based scaling. To use it for a workload, create an
+`InterceptorRoute` and point that workload's ingress or HTTPRoute at the
+interceptor proxy service instead of the workload Service.
+
+Verify after syncing:
+
+```sh
+kubectl get pods -n keda
+kubectl get crd interceptorroutes.http.keda.sh
 ```
 
 ## AWS EFS CSI Driver
